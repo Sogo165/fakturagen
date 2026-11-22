@@ -63,7 +63,7 @@ export function InvoiceDocument({ invoice }: { invoice: Invoice }) {
             {invoice.variableSymbol && <p><span>{t('document.variableSymbol')}</span><strong>{invoice.variableSymbol}</strong></p>}
             {invoice.constantSymbol && <p><span>{t('document.constantSymbol')}</span><strong>{invoice.constantSymbol}</strong></p>}
           </> : <p><strong>{t('document.cashPayment')}</strong></p>}
-          {qrCode && <div className="qr-payment"><img src={qrCode} alt={t('document.qrAlt')} /><div><strong>{t('document.qrPayment')}</strong><span>{t('document.qrScan')}<br />{t('document.qrInApp')}</span></div></div>}
+          {qrCode && invoice.status !== 'paid' && <div className="qr-payment"><img src={qrCode} alt={t('document.qrAlt')} /><div><strong>{t('document.qrPayment')}</strong><span>{t('document.qrScan')}<br />{t('document.qrInApp')}</span></div></div>}
         </div>
         <div className="document-totals">
           {isVatPayer ? <>

@@ -428,7 +428,7 @@ export async function createInvoicePdf(invoice: Invoice, language: Language = 'c
   let y = drawDates(pdf, invoice, partiesEnd + 6, language);
   y = drawItemsTable(pdf, invoice, y, language);
 
-  const qrData = paymentQrString(invoice);
+  const qrData = invoice.status === 'paid' ? null : paymentQrString(invoice);
   const qrDataUrl = qrData ? await QRCode.toDataURL(qrData, {
     width: 1000,
     margin: 1,
