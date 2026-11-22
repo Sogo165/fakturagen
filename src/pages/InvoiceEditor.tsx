@@ -127,6 +127,11 @@ export function InvoiceEditor({ invoiceId, navigate }: InvoiceEditorProps) {
   const unitOptions = locale === 'cs-CZ'
     ? ['ks', 'hod', 'den', 'měsíc', 'služba', 'm²', 'kg']
     : ['pcs', 'hour', 'day', 'month', 'service', 'm²', 'kg'];
+  const primarySaveLabel = invoice.status === 'paid'
+    ? (isNew ? t('editor.savePaid') : t('common.saveChanges'))
+    : invoice.status === 'draft' || isNew
+      ? t('editor.issueInvoice')
+      : t('common.saveChanges');
 
   return (
     <div className="editor-page">
@@ -149,6 +154,7 @@ export function InvoiceEditor({ invoiceId, navigate }: InvoiceEditorProps) {
               <label className="form-field"><span>{t('editor.dueDate')} *</span><input type="date" min={invoice.issueDate} value={invoice.dueDate} onChange={(event) => patch('dueDate', event.target.value)} required /></label>
               <label className="form-field"><span>{t('editor.paymentMethod')}</span><select value={invoice.paymentMethod} onChange={(event) => patch('paymentMethod', event.target.value as Invoice['paymentMethod'])}><option value="bank">{t('editor.bankTransfer')}</option><option value="cash">{t('editor.cash')}</option></select></label>
               <label className="form-field"><span>{t('editor.currency')}</span><select value={invoice.currency} onChange={(event) => patch('currency', event.target.value as Invoice['currency'])}><option value="CZK">{t('editor.czk')}</option><option value="EUR">{t('editor.eur')}</option></select></label>
+              <label className="form-field"><span>{t('editor.invoiceStatus')}</span><select value={invoice.status} onChange={(event) => patch('status', event.target.value as Invoice['status'])}><option value="draft">{t('status.draft')}</option><option value="sent">{t('status.sent')}</option><option value="paid">{t('status.paid')}</option></select>{invoice.status === 'paid' && <small>{t('editor.paidHint')}</small>}</label>
               <label className="form-field"><span>{t('editor.variableSymbol')}</span><input value={invoice.variableSymbol} onChange={(event) => patch('variableSymbol', event.target.value.replace(/\D/g, '').slice(0, 10))} inputMode="numeric" /></label>
               <label className="form-field"><span>{t('editor.constantSymbol')}</span><input value={invoice.constantSymbol} onChange={(event) => patch('constantSymbol', event.target.value.replace(/\D/g, '').slice(0, 10))} inputMode="numeric" placeholder={t('editor.optionalPlaceholder')} /></label>
             </div>
@@ -200,7 +206,7 @@ export function InvoiceEditor({ invoiceId, navigate }: InvoiceEditorProps) {
             {invoice.supplier.vatPayer && <div className="summary-lines"><p><span>{t('editor.base')}</span><strong>{formatMoney(totals.subtotal, invoice.currency, locale)}</strong></p>{totals.vatGroups.filter((group) => group.rate > 0).map((group) => <p key={group.rate}><span>{t('editor.vat')} {group.rate} %</span><strong>{formatMoney(group.vat, invoice.currency, locale)}</strong></p>)}</div>}
             <div className="summary-total"><span>{t('editor.totalDue')}</span><strong>{formatMoney(totals.total, invoice.currency, locale)}</strong></div>
             <div className="invoice-checklist"><p className={supplierComplete ? 'complete' : ''}>{supplierComplete ? <Check size={15} /> : <AlertCircle size={15} />} {t('editor.supplierData')}</p><p className={clientComplete ? 'complete' : ''}>{clientComplete ? <Check size={15} /> : <AlertCircle size={15} />} {t('editor.customerData')}</p><p className={invoice.paymentMethod === 'cash' || invoice.supplier.bankAccount || invoice.supplier.iban ? 'complete' : ''}>{invoice.paymentMethod === 'cash' || invoice.supplier.bankAccount || invoice.supplier.iban ? <Check size={15} /> : <AlertCircle size={15} />} {t('editor.paymentData')}</p></div>
-            <div className="editor-buttons"><button className="button button-primary full-button" type="button" onClick={() => handleSave(false)}><FileCheck2 size={18} /> {invoice.status === 'draft' ? t('editor.issueInvoice') : t('common.saveChanges')}</button><button className="button button-secondary full-button" type="button" onClick={() => handleSave(true)}><Save size={17} /> {t('editor.saveDraft')}</button></div>
+            <div className="editor-buttons"><button className="button button-primary full-button" type="button" onClick={() => handleSave(false)}><FileCheck2 size={18} /> {primarySaveLabel}</button><button className="button button-secondary full-button" type="button" onClick={() => handleSave(true)}><Save size={17} /> {t('editor.saveDraft')}</button></div>
             <p className="summary-local-note"><Landmark size={14} /> {t('editor.savedLocallyNote')}</p>
           </section>
           <section className="editor-tip"><FileText size={20} /><div><strong>{t('editor.tipTitle')}</strong><p>{t('editor.tipText')}</p></div></section>
