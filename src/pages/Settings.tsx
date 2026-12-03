@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Building2, Check, Database, Download, FileJson, Landmark, LockKeyhole, ReceiptText, RotateCcw, Settings2, Upload } from 'lucide-react';
+import { Building2, Check, Database, Download, FileJson, Landmark, LockKeyhole, ReceiptText, RotateCcw, Server, Settings2, Upload } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { useServerSession } from '../context/ServerSessionContext';
 import type { Settings as SettingsType, VatRate } from '../types';
 import { nextInvoiceNumber } from '../lib/invoice';
 import { downloadJson, parseBackup } from '../lib/storage';
@@ -9,8 +10,10 @@ import { ConfirmDialog } from '../components/Modal';
 import { useI18n } from '../i18n';
 
 export function Settings() {
-  const { data, updateSettings, replaceData, resetData, notify } = useApp();
+  const { data, syncStatus, updateSettings, replaceData, resetData, notify } = useApp();
+  const serverSession = useServerSession();
   const { t, language } = useI18n();
+  const syncLabel = { local: t('sync.local'), syncing: t('sync.syncing'), synced: t('sync.synced'), offline: t('sync.offline'), error: t('sync.error') }[syncStatus];
   const [form, setForm] = useState<SettingsType>({ ...data.settings });
   const [confirmReset, setConfirmReset] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -72,6 +75,7 @@ export function Settings() {
           <aside className="settings-aside">
             <section className="panel data-card"><span className="section-icon"><Database size={20} /></span><h3>{t('settings.backupTitle')}</h3><p>{t('settings.backupText')}</p><button className="button button-secondary full-button" type="button" onClick={() => downloadJson(data, language)}><Download size={17} /> {t('settings.downloadBackup')}</button><button className="button button-ghost full-button" type="button" onClick={() => fileInput.current?.click()}><Upload size={17} /> {t('settings.restoreBackup')}</button><input ref={fileInput} className="sr-only" type="file" accept="application/json,.json" onChange={(event) => importBackup(event.target.files?.[0])} /><div className="data-file-note"><FileJson size={15} /> {t('settings.replaceNote')}</div></section>
             <section className="panel security-card"><LockKeyhole size={22} /><h3>{t('settings.securityTitle')}</h3><p>{t('settings.securityText')}</p></section>
+            {serverSession && <section className="panel server-account-card"><span className="section-icon"><Server size={20} /></span><h3>{t('auth.serverTitle')}</h3><p>{t('auth.serverText')}</p><div className="server-account-info"><span>{t('auth.loggedAs')}</span><strong>{serverSession.email}</strong><small>{syncLabel}</small></div><button className="button button-secondary full-button" type="button" onClick={() => void serverSession.logout()}>{t('auth.logoutButton')}</button></section>}
             <section className="panel danger-zone"><h3>{t('settings.dangerTitle')}</h3><p>{t('settings.dangerText')}</p><button className="button button-danger-ghost full-button" type="button" onClick={() => setConfirmReset(true)}><RotateCcw size={17} /> {t('settings.deleteData')}</button></section>
           </aside>
         </div>

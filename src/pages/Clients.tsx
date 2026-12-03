@@ -31,7 +31,8 @@ export function Clients({ initialNew = false }: { initialNew?: boolean }) {
   }, [data.clients, search]);
 
   function openNew() {
-    setEditing({ ...blankParty(), id: createId(), createdAt: new Date().toISOString() });
+    const now = new Date().toISOString();
+    setEditing({ ...blankParty(), id: createId(), createdAt: now, updatedAt: now });
     setIsNew(true);
     setError('');
   }

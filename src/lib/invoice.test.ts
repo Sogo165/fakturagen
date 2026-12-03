@@ -63,7 +63,7 @@ describe('bankovní účet', () => {
 
 describe('záloha dat', () => {
   it('obnoví data z vlastní zálohy', () => {
-    const data = { invoices: [], clients: [], settings: { ...defaultSettings, name: 'Jan Novák' } };
+    const data = { invoices: [], clients: [], settings: { ...defaultSettings, name: 'Jan Novák' }, tombstones: { invoices: {}, clients: {} } };
     const parsed = parseBackup(JSON.stringify(createBackup(data)));
     expect(parsed.settings.name).toBe('Jan Novák');
   });

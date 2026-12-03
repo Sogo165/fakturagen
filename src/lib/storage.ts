@@ -22,12 +22,43 @@ export const defaultSettings: Settings = {
   dueDays: 14,
   defaultVatRate: 21,
   defaultNote: '',
+  updatedAt: '1970-01-01T00:00:00.000Z',
 };
 
-export const emptyData = (): AppData => ({
+const EPOCH = '1970-01-01T00:00:00.000Z';
+
+export function normalizeAppData(input: Partial<AppData> | null | undefined): AppData {
+  const invoices = Array.isArray(input?.invoices) ? input.invoices : [];
+  const clients = Array.isArray(input?.clients) ? input.clients : [];
+  const rawSettings = (input?.settings && typeof input.settings === 'object' ? input.settings : {}) as Partial<Settings>;
+  const tombstones = input?.tombstones ?? { invoices: {}, clients: {} };
+  return {
+    invoices: invoices.map((invoice) => ({
+      ...invoice,
+      updatedAt: invoice.updatedAt ?? invoice.createdAt ?? EPOCH,
+    })),
+    clients: clients.map((client) => ({
+      ...client,
+      createdAt: client.createdAt ?? EPOCH,
+      updatedAt: client.updatedAt ?? client.createdAt ?? EPOCH,
+    })),
+    settings: {
+      ...defaultSettings,
+      ...rawSettings,
+      updatedAt: rawSettings.updatedAt ?? EPOCH,
+    },
+    tombstones: {
+      invoices: { ...(tombstones.invoices ?? {}) },
+      clients: { ...(tombstones.clients ?? {}) },
+    },
+  };
+}
+
+export const emptyData = (): AppData => normalizeAppData({
   invoices: [],
   clients: [],
-  settings: { ...defaultSettings },
+  settings: defaultSettings,
+  tombstones: { invoices: {}, clients: {} },
 });
 
 export function loadData(): AppData {
@@ -38,11 +69,7 @@ export function loadData(): AppData {
     if (!Array.isArray(parsed.invoices) || !Array.isArray(parsed.clients) || !parsed.settings) {
       return emptyData();
     }
-    return {
-      invoices: parsed.invoices,
-      clients: parsed.clients,
-      settings: { ...defaultSettings, ...parsed.settings },
-    };
+    return normalizeAppData(parsed);
   } catch {
     return emptyData();
   }
@@ -78,11 +105,7 @@ export function parseBackup(text: string): AppData {
     throw new Error('invalid-backup');
   }
 
-  return {
-    invoices: data.invoices,
-    clients: data.clients,
-    settings: { ...defaultSettings, ...data.settings },
-  };
+  return normalizeAppData(data);
 }
 
 export function downloadJson(data: AppData, language: Language = 'cs') {

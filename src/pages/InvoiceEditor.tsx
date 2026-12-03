@@ -80,7 +80,8 @@ export function InvoiceEditor({ invoiceId, navigate }: InvoiceEditorProps) {
     const duplicate = data.clients.find((client) => client.id !== selectedClient && invoice.client.ico && client.ico === invoice.client.ico);
     if (duplicate) { setErrors([t('editor.errorDuplicateClient')]); return; }
     const clientId = selectedClient || createId();
-    saveClient({ ...invoice.client, id: clientId, createdAt: new Date().toISOString() });
+    const now = new Date().toISOString();
+    saveClient({ ...invoice.client, id: clientId, createdAt: now, updatedAt: now });
     setSelectedClient(clientId);
     setAddedToClients(true);
   };

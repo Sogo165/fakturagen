@@ -1,31 +1,64 @@
 # FakturaGen
 
-Responzivní webová aplikace pro vystavování faktur. Data zůstávají pouze v prohlížeči (localStorage), aplikace funguje po prvním načtení i offline a umožňuje zálohu/obnovu dat ve formátu JSON. Rozhraní je dostupné v češtině a angličtině; výchozí jazyk se vybere podle jazyka systému.
+Responzivní fakturační aplikace pro živnostníky. Funguje jako lokální PWA i jako samostatně hostovaný server s účtem, automatickou synchronizací a PostgreSQL.
 
-**Živá verze:** [https://sogo165.github.io/fakturagen/](https://sogo165.github.io/fakturagen/)
+**Živá ukázka (lokální režim):** [https://fakturagen.oharek.cz/](https://fakturagen.oharek.cz/)
 
-Nasazení na GitHub Pages probíhá automaticky při každém pushi do větve `main` pomocí workflow v `.github/workflows/deploy.yml`.
+## Dva režimy
 
-## Spuštění
+### Lokální režim
+Data zůstávají v prohlížeči (localStorage), aplikace funguje offline a vše se zálohuje přes JSON. Tento režim běží na GitHub Pages bez serveru.
+
+### Vlastní server
+Server poskytuje účet, PostgreSQL, automatickou synchronizaci mezi zařízeními a později i úložiště dokladů. Každý si jej provozuje na svém serveru, data zůstávají u něj.
+
+## Spuštění serveru
+
+Potřebujete Docker a Docker Compose.
+
+```bash
+cp .env.example .env
+# upravte POSTGRES_PASSWORD v .env
+docker compose up -d --build
+```
+
+Aplikace pak běží na `http://server:3000`. Při prvním otevření vytvořte jediný účet pro tento server. Pro produkční provoz použijte HTTPS reverse proxy — příklad je v `deploy/Caddyfile.example`.
+
+Lokální data z prohlížeče se po prvním přihlášení automaticky sloučí s daty na serveru. Následně se změny ukládají automaticky, obnovují při návratu do aplikace a každých 30 sekund, pokud je aplikace otevřená.
+
+### Záloha
+
+Databáze je v Docker volume `fakturagen_db`. Pro vytvoření SQL zálohy:
+
+```bash
+chmod +x deploy/backup.sh
+./deploy/backup.sh
+```
+
+Zálohu ukládejte mimo server, nejlépe šifrovanou. Uživatelská JSON záloha v aplikaci zůstává dostupná, ale nezahrnuje budoucí nahrané soubory.
+
+## Vývoj
 
 ```bash
 npm install
+npm --prefix server install
 npm run dev
+npm run server:dev
 ```
 
-Otevřete adresu zobrazenou ve terminálu, standardně `http://localhost:5180`. Pro použití na telefonu ve stejné síti otevřete adresu s IP počítače (např. `http://192.168.1.10:5180`).
-
-## Produkční build
-
-```bash
-npm run build
-npm run preview
-```
+Frontend standardně běží na `http://localhost:5180`, server na `http://localhost:3000`. Vite proxuje `/api` na server.
 
 ## Testy
 
 ```bash
 npm test
+npm run server:test
+npm run build
+npm run server:build
 ```
 
-Fakturu lze v náhledu vytisknout nebo uložit jako PDF pomocí funkce prohlížeče **Tisk → Uložit jako PDF**. Nastavte údaje živnostníka v sekci **Nastavení** před vystavením první faktury.
+## GitHub Pages
+
+Frontend se automaticky nasazuje při pushi do `main` přes `.github/workflows/deploy.yml`.
+
+Fakturu lze v náhledu stáhnout jako vektorové PDF. Před prvním použitím vyplňte profil živnostníka v **Nastavení**.

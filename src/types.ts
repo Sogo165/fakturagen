@@ -28,11 +28,18 @@ export interface Settings extends Supplier {
   dueDays: number;
   defaultVatRate: VatRate;
   defaultNote: string;
+  updatedAt: string;
 }
 
 export interface Client extends Party {
   id: string;
   createdAt: string;
+  updatedAt: string;
+}
+
+export interface Tombstones {
+  invoices: Record<string, string>;
+  clients: Record<string, string>;
 }
 
 export interface InvoiceItem {
@@ -68,6 +75,7 @@ export interface AppData {
   invoices: Invoice[];
   clients: Client[];
   settings: Settings;
+  tombstones: Tombstones;
 }
 
 export interface BackupFile {

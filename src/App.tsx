@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { FileQuestion, FilePlus2 } from 'lucide-react';
-import { AppProvider, useApp } from './context/AppContext';
+import { useApp } from './context/AppContext';
 import { I18nProvider, useI18n } from './i18n';
+import { ServerGate } from './components/ServerGate';
 import { Layout } from './components/Layout';
 import { Dashboard } from './pages/Dashboard';
 import { InvoiceList } from './pages/InvoiceList';
@@ -68,5 +69,5 @@ function NotFound({ navigate }: { navigate: (path: string) => void }) {
 }
 
 export default function App() {
-  return <I18nProvider><AppProvider><Application /></AppProvider></I18nProvider>;
+  return <I18nProvider><ServerGate><Application /></ServerGate></I18nProvider>;
 }

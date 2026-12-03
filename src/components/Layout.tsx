@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { FileText, Github, LayoutDashboard, Plus, Settings, ShieldCheck, UsersRound } from 'lucide-react';
 import type { Route } from '../App';
 import { useI18n } from '../i18n';
+import { useApp } from '../context/AppContext';
 import { Toast } from './Toast';
 
 interface LayoutProps {
@@ -28,6 +29,8 @@ const pageTitleKeys = {
 
 export function Layout({ route, navigate, children }: LayoutProps) {
   const { t, language, setLanguage } = useI18n();
+  const { syncStatus } = useApp();
+  const syncLabel = { local: t('sync.local'), syncing: t('sync.syncing'), synced: t('sync.synced'), offline: t('sync.offline'), error: t('sync.error') }[syncStatus];
   const isActive = (page: string) => {
     if (page === 'invoices' && (route.page === 'editor' || route.page === 'preview')) return true;
     return route.page === page;
@@ -69,7 +72,7 @@ export function Layout({ route, navigate, children }: LayoutProps) {
           </button>
           <h1 className="desktop-page-title">{t(pageTitleKeys[route.page])}</h1>
           <div className="topbar-actions">
-            <span className="save-indicator"><span /> {t('common.savedLocally')}</span>
+            <span className={`save-indicator sync-${syncStatus}`}><span /> {syncLabel}</span>
             <div className="language-switch" role="group" aria-label={t('common.language')}>
               <button type="button" className={language === 'cs' ? 'active' : ''} onClick={() => setLanguage('cs')} aria-pressed={language === 'cs'}>CS</button>
               <button type="button" className={language === 'en' ? 'active' : ''} onClick={() => setLanguage('en')} aria-pressed={language === 'en'}>EN</button>

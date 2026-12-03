@@ -1,0 +1,6 @@
+# Example for Caddy running on the host.
+# The app is published only on 127.0.0.1:3000 and Caddy provides HTTPS.
+fakturagen.example.com {
+  encode zstd gzip
+  reverse_proxy 127.0.0.1:3000
+}

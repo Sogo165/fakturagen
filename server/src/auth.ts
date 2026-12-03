@@ -1,0 +1,111 @@
+import { createHash, randomBytes } from 'node:crypto';
+import type { FastifyReply, FastifyRequest } from 'fastify';
+import { z } from 'zod';
+import {
+  countUsers,
+  createSession,
+  createUser,
+  deleteSession,
+  findSession,
+  findUserByEmail,
+} from './db.js';
+import { hashPassword, verifyPassword } from './password.js';
+import { env } from './env.js';
+
+const credentialsSchema = z.object({
+  email: z.string().trim().toLowerCase().email().max(254),
+  password: z.string().min(10).max(200),
+});
+
+const COOKIE_NAME = 'fg_session';
+
+export interface AuthUser {
+  id: string;
+  email: string;
+}
+
+function sessionHash(token: string) {
+  return createHash('sha256').update(token).digest('hex');
+}
+
+function sessionCookie(request: FastifyRequest, maxAgeSeconds: number) {
+  const secure = env.cookieSecure ?? request.protocol === 'https';
+  return {
+    path: '/',
+    httpOnly: true,
+    sameSite: 'lax' as const,
+    secure,
+    maxAge: maxAgeSeconds,
+  };
+}
+
+export async function establishSession(user: AuthUser, request: FastifyRequest, reply: FastifyReply) {
+  const token = randomBytes(32).toString('base64url');
+  const maxAgeSeconds = Math.max(1, env.sessionDays) * 24 * 60 * 60;
+  const expiresAt = new Date(Date.now() + maxAgeSeconds * 1000);
+  await createSession(sessionHash(token), user.id, expiresAt);
+  reply.setCookie(COOKIE_NAME, token, sessionCookie(request, maxAgeSeconds));
+}
+
+export async function getAuthUser(request: FastifyRequest): Promise<AuthUser | null> {
+  const token = request.cookies[COOKIE_NAME];
+  if (!token) return null;
+  return findSession(sessionHash(token));
+}
+
+export async function requireAuth(request: FastifyRequest, reply: FastifyReply): Promise<AuthUser | null> {
+  const user = await getAuthUser(request);
+  if (!user) {
+    reply.code(401).send({ error: 'unauthorized' });
+    return null;
+  }
+  return user;
+}
+
+export async function authRoutes(app: import('fastify').FastifyInstance) {
+  app.get('/api/health', async (_request, reply) => {
+    try {
+      const initialized = await countUsers() > 0;
+      return { app: 'fakturagen', version: 1, initialized };
+    } catch {
+      return reply.code(503).send({ app: 'fakturagen', version: 1, initialized: false, error: 'database-unavailable' });
+    }
+  });
+
+  app.post('/api/auth/setup', {
+    config: { rateLimit: { max: 8, timeWindow: '1 minute' } },
+  }, async (request, reply) => {
+    const parsed = credentialsSchema.safeParse(request.body);
+    if (!parsed.success) return reply.code(400).send({ error: 'invalid-credentials' });
+    const passwordHash = await hashPassword(parsed.data.password);
+    const user = await createUser(parsed.data.email, passwordHash);
+    if (!user) return reply.code(409).send({ error: 'already-initialized' });
+    await establishSession(user, request, reply);
+    return { user: { id: user.id, email: user.email } };
+  });
+
+  app.post('/api/auth/login', {
+    config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
+  }, async (request, reply) => {
+    const parsed = credentialsSchema.safeParse(request.body);
+    if (!parsed.success) return reply.code(400).send({ error: 'invalid-credentials' });
+    const user = await findUserByEmail(parsed.data.email);
+    const valid = user ? await verifyPassword(parsed.data.password, user.password_hash) : false;
+    if (!user || !valid) return reply.code(401).send({ error: 'invalid-credentials' });
+    await establishSession(user, request, reply);
+    return { user: { id: user.id, email: user.email } };
+  });
+
+  app.post('/api/auth/logout', async (request, reply) => {
+    const token = request.cookies[COOKIE_NAME];
+    if (token) await deleteSession(sessionHash(token));
+    reply.clearCookie(COOKIE_NAME, { path: '/' });
+    return { ok: true };
+  });
+
+  app.get('/api/auth/me', async (request, reply) => {
+    const user = await requireAuth(request, reply);
+    if (!user) return;
+    return { user };
+  });
+}
