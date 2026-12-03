@@ -19,4 +19,8 @@ export const env = {
   trustProxy: booleanEnv('TRUST_PROXY', false),
   cookieSecure: process.env.COOKIE_SECURE === undefined ? null : booleanEnv('COOKIE_SECURE', false),
   sessionDays: Number(process.env.SESSION_DAYS ?? 30),
+  aiBaseUrl: process.env.AI_BASE_URL?.replace(/\/$/, '') ?? '',
+  aiApiKey: process.env.AI_API_KEY ?? '',
+  aiModel: process.env.AI_MODEL ?? '',
+  aiTimeoutMs: Number(process.env.AI_TIMEOUT_MS ?? 90000),
 };

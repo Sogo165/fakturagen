@@ -18,6 +18,29 @@ const INITIAL_WORKSPACE = {
 
 const migrations = [
   {
+    version: 2,
+    sql: `
+      CREATE TABLE IF NOT EXISTS documents (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        filename text NOT NULL,
+        mime_type text NOT NULL,
+        size_bytes integer NOT NULL,
+        sha256 text NOT NULL,
+        file_data bytea NOT NULL,
+        status text NOT NULL DEFAULT 'processing',
+        document_type text,
+        extracted jsonb,
+        raw_text text,
+        error_message text,
+        created_at timestamptz NOT NULL DEFAULT now(),
+        updated_at timestamptz NOT NULL DEFAULT now(),
+        UNIQUE (user_id, sha256)
+      );
+      CREATE INDEX IF NOT EXISTS documents_user_created_idx ON documents(user_id, created_at DESC);
+    `,
+  },
+  {
     version: 1,
     sql: `
       CREATE TABLE IF NOT EXISTS users (
@@ -54,7 +77,7 @@ export async function migrate() {
     )
   `);
 
-  for (const migration of migrations) {
+  for (const migration of [...migrations].sort((a, b) => a.version - b.version)) {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
@@ -73,6 +96,13 @@ export async function migrate() {
   }
 
   await pool.query('DELETE FROM sessions WHERE expires_at < now()');
+  await pool.query(
+    `UPDATE documents
+        SET status = 'needs_review',
+            error_message = 'Zpracování bylo přerušeno restartem serveru. Zkuste dokument rozpoznat znovu.',
+            updated_at = now()
+      WHERE status = 'processing'`,
+  );
 }
 
 export async function countUsers() {

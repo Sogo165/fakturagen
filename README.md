@@ -10,7 +10,7 @@ Responzivní fakturační aplikace pro živnostníky. Funguje jako lokální PWA
 Data zůstávají v prohlížeči (localStorage), aplikace funguje offline a vše se zálohuje přes JSON. Tento režim běží na GitHub Pages bez serveru.
 
 ### Vlastní server
-Server poskytuje účet, PostgreSQL, automatickou synchronizaci mezi zařízeními a později i úložiště dokladů. Každý si jej provozuje na svém serveru, data zůstávají u něj.
+Server poskytuje účet, PostgreSQL, automatickou synchronizaci mezi zařízeními, archiv dokladů s automatickým rozpoznáváním a daňový přehled. Každý si jej provozuje na svém serveru, data zůstávají u něj.
 
 ## Spuštění serveru
 
@@ -26,6 +26,26 @@ Aplikace pak běží na `http://server:3000`. Při prvním otevření vytvořte 
 
 Lokální data z prohlížeče se po prvním přihlášení automaticky sloučí s daty na serveru. Následně se změny ukládají automaticky, obnovují při návratu do aplikace a každých 30 sekund, pokud je aplikace otevřená.
 
+### Archiv dokladů a rozpoznávání
+
+V režimu serveru najdete v menu **Doklady** archiv externích faktur a dokladů:
+
+- Nahrajte PDF, JPG, PNG nebo WebP (max. 10 MB). Originál se uloží do PostgreSQL.
+- U textových PDF se nejprve vytáhne text lokálně. U skenů, fotek a PDF bez textu se první stránky převedou na obrázky a pošlou vision modelu.
+- Výsledkem je číslo dokladu, datum, dodavatel, odběratel, částka, DPH a zařazení na **příjem** nebo **náklad**. Zařazení vychází z toho, zda je uživatel v roli dodavatele (příjem), nebo odběratele (náklad). Self-billing od Foodory je tak příjem, nikoli výdaj.
+- U nejistých údajů se nic nezapíše do přehledu automaticky: doklad zůstane ve stavu **Ke kontrole**, kde jej můžete opravit a schválit.
+- **Daně** zobrazí schválené doklady za zvolený rok, součty příjmů, nákladů, zisku a DPH, měsíční přehled a export do CSV pro účetní.
+
+Automatické rozpoznávání je volitelné. Bez něj lze doklady ukládat a vyplňovat ručně. Pro zapnutí nastavte v `.env` OpenAI-kompatibilní endpoint:
+
+```bash
+AI_BASE_URL=http://host.docker.internal:11434/v1   # Ollama; nebo OpenAI, vLLM, LM Studio…
+AI_MODEL=qwen2.5vl:7b                               # model musí umět obrázky, pokud chcete číst skeny
+AI_API_KEY=                                         # u lokálního modelu obvykle není potřeba
+```
+
+Dokumenty opouštějí váš server jen tehdy, když je `AI_BASE_URL` nastavená na externí službu. Při použití lokálního Ollamy nebo vLLM zůstávají celé zpracování i data na vašem serveru. Pro skeny a fotky použijte vision model; čistě textový model přečte jen PDF s vloženým textem.
+
 ### Záloha
 
 Databáze je v Docker volume `fakturagen_db`. Pro vytvoření SQL zálohy:
@@ -35,7 +55,7 @@ chmod +x deploy/backup.sh
 ./deploy/backup.sh
 ```
 
-Zálohu ukládejte mimo server, nejlépe šifrovanou. Uživatelská JSON záloha v aplikaci zůstává dostupná, ale nezahrnuje budoucí nahrané soubory.
+Zálohu ukládejte mimo server, nejlépe šifrovanou. SQL záloha obsahuje i nahrané doklady a rozpoznané údaje. Uživatelská JSON záloha v aplikaci zůstává dostupná, ale soubory dokladů nezahrnuje.
 
 ## Vývoj
 

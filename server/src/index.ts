@@ -1,5 +1,6 @@
 import Fastify from 'fastify';
 import cookie from '@fastify/cookie';
+import multipart from '@fastify/multipart';
 import rateLimit from '@fastify/rate-limit';
 import fastifyStatic from '@fastify/static';
 import { existsSync } from 'node:fs';
@@ -7,6 +8,7 @@ import { env } from './env.js';
 import { migrate, pool } from './db.js';
 import { authRoutes } from './auth.js';
 import { workspaceRoutes } from './workspace.js';
+import { documentRoutes } from './documents.js';
 
 const app = Fastify({
   logger: { level: env.nodeEnv === 'production' ? 'info' : 'debug' },
@@ -16,6 +18,7 @@ const app = Fastify({
 
 await app.register(cookie);
 await app.register(rateLimit, { global: false });
+await app.register(multipart, { limits: { files: 1, fileSize: 10 * 1024 * 1024 } });
 
 app.addHook('onSend', async (request, reply, payload) => {
   reply.header('X-Content-Type-Options', 'nosniff');
@@ -33,6 +36,7 @@ app.addHook('onSend', async (request, reply, payload) => {
 
 await authRoutes(app);
 await workspaceRoutes(app);
+await documentRoutes(app);
 
 if (!existsSync(env.webRoot)) {
   app.log.warn(`Web root does not exist: ${env.webRoot}`);

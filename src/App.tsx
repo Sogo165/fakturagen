@@ -9,9 +9,11 @@ import { InvoiceList } from './pages/InvoiceList';
 import { InvoiceEditor } from './pages/InvoiceEditor';
 import { InvoicePreview } from './pages/InvoicePreview';
 import { Clients } from './pages/Clients';
+import { Documents } from './pages/Documents';
+import { Taxes } from './pages/Taxes';
 import { Settings } from './pages/Settings';
 
-export type Page = 'dashboard' | 'invoices' | 'editor' | 'preview' | 'clients' | 'settings';
+export type Page = 'dashboard' | 'invoices' | 'editor' | 'preview' | 'clients' | 'documents' | 'taxes' | 'settings';
 export interface Route { page: Page; id?: string }
 
 function readRoute(): Route {
@@ -20,6 +22,8 @@ function readRoute(): Route {
   if (parts[0] === 'editor') return { page: 'editor', id: parts[1] ?? 'new' };
   if (parts[0] === 'invoice' && parts[1]) return { page: 'preview', id: parts[1] };
   if (parts[0] === 'clients') return { page: 'clients', id: parts[1] };
+  if (parts[0] === 'documents') return { page: 'documents' };
+  if (parts[0] === 'taxes') return { page: 'taxes' };
   if (parts[0] === 'settings') return { page: 'settings' };
   return { page: 'dashboard' };
 }
@@ -40,7 +44,7 @@ function Application() {
   useEffect(() => {
     const titleKeys = {
       dashboard: 'page.dashboard', invoices: 'page.invoices', editor: 'page.editor',
-      preview: 'page.preview', clients: 'page.clients', settings: 'page.settings',
+      preview: 'page.preview', clients: 'page.clients', documents: 'page.documents', taxes: 'page.taxes', settings: 'page.settings',
     } as const;
     document.title = `${t(titleKeys[route.page])} | FakturaGen`;
   }, [route.page, t, language]);
@@ -57,6 +61,8 @@ function Application() {
       break;
     case 'preview': content = invoice ? <InvoicePreview invoice={invoice} navigate={navigate} /> : <NotFound navigate={navigate} />; break;
     case 'clients': content = <Clients key={route.id ?? 'list'} initialNew={route.id === 'new'} />; break;
+    case 'documents': content = <Documents />; break;
+    case 'taxes': content = <Taxes />; break;
     case 'settings': content = <Settings />; break;
   }
 

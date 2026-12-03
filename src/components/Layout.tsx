@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
-import { FileText, Github, LayoutDashboard, Plus, Settings, ShieldCheck, UsersRound } from 'lucide-react';
+import { Calculator, Files, FileText, Github, LayoutDashboard, Plus, Settings, ShieldCheck, UsersRound } from 'lucide-react';
 import type { Route } from '../App';
 import { useI18n } from '../i18n';
 import { useApp } from '../context/AppContext';
+import { useServerSession } from '../context/ServerSessionContext';
 import { Toast } from './Toast';
 
 interface LayoutProps {
@@ -11,10 +12,12 @@ interface LayoutProps {
   children: ReactNode;
 }
 
-const navigation = [
+const baseNavigation = [
   { page: 'dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard, path: '/dashboard' },
   { page: 'invoices', labelKey: 'nav.invoices', icon: FileText, path: '/invoices' },
   { page: 'clients', labelKey: 'nav.clients', icon: UsersRound, path: '/clients' },
+  { page: 'documents', labelKey: 'nav.documents', icon: Files, path: '/documents' },
+  { page: 'taxes', labelKey: 'nav.taxes', icon: Calculator, path: '/taxes' },
   { page: 'settings', labelKey: 'nav.settings', icon: Settings, path: '/settings' },
 ] as const;
 
@@ -24,13 +27,17 @@ const pageTitleKeys = {
   editor: 'page.editor',
   preview: 'page.preview',
   clients: 'page.clients',
+  documents: 'page.documents',
+  taxes: 'page.taxes',
   settings: 'page.settings',
 } as const;
 
 export function Layout({ route, navigate, children }: LayoutProps) {
   const { t, language, setLanguage } = useI18n();
   const { syncStatus } = useApp();
+  const serverSession = useServerSession();
   const syncLabel = { local: t('sync.local'), syncing: t('sync.syncing'), synced: t('sync.synced'), offline: t('sync.offline'), error: t('sync.error') }[syncStatus];
+  const navigation = serverSession ? baseNavigation : baseNavigation.filter((item) => item.page !== 'documents' && item.page !== 'taxes');
   const isActive = (page: string) => {
     if (page === 'invoices' && (route.page === 'editor' || route.page === 'preview')) return true;
     return route.page === page;
@@ -58,7 +65,7 @@ export function Layout({ route, navigate, children }: LayoutProps) {
         <div className="sidebar-bottom">
           <div className="local-note">
             <ShieldCheck size={19} />
-            <div><strong>{t('privacy.localTitle')}</strong><span>{t('privacy.localText')}</span></div>
+            <div><strong>{t('privacy.localTitle')}</strong><span>{serverSession ? t('privacy.serverText') : t('privacy.localText')}</span></div>
           </div>
           <span className="version">FakturaGen 1.0</span>
         </div>
