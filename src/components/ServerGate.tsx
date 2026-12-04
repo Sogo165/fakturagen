@@ -8,6 +8,7 @@ import { loadData, normalizeAppData } from '../lib/storage';
 import { mergeAppData } from '../lib/sync';
 import {
   ApiError,
+  changePassword as changeServerPassword,
   detectServer,
   getCurrentUser,
   getWorkspace,
@@ -96,7 +97,10 @@ export function ServerGate({ children }: { children: ReactNode }) {
       setState({ phase: 'auth', initialized: true });
     }
   };
-  const session: ServerSessionValue = { email: state.user.email, logout };
+  const changePassword = async (currentPassword: string, newPassword: string) => {
+    await changeServerPassword(currentPassword, newPassword);
+  };
+  const session: ServerSessionValue = { email: state.user.email, logout, changePassword };
   const sync: RemoteSyncOptions = {
     initialRevision: state.workspace.revision,
     initialRemoteData: normalizeAppData(state.workspace.data),
@@ -178,6 +182,13 @@ function AuthScreen({ initialized, onAuthenticated }: { initialized: boolean; on
               {initialized ? t('auth.loginButton') : t('auth.setupButton')}
             </button>
           </form>
+          {initialized && (
+            <details className="auth-help">
+              <summary>{t('auth.forgotPassword')}</summary>
+              <p>{t('auth.forgotPasswordHint')}</p>
+              <pre>{`read -s -p "New password: " PW; echo\nprintf "%s" "$PW" | docker compose exec -T app node server/dist/reset-password.js ${email || 'vas@email.cz'}`}</pre>
+            </details>
+          )}
         </section>
       </main>
     </div>

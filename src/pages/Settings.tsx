@@ -5,8 +5,9 @@ import { useServerSession } from '../context/ServerSessionContext';
 import type { Settings as SettingsType, VatRate } from '../types';
 import { nextInvoiceNumber } from '../lib/invoice';
 import { downloadJson, parseBackup } from '../lib/storage';
+import { ApiError } from '../lib/serverApi';
 import { PartyFields } from '../components/PartyFields';
-import { ConfirmDialog } from '../components/Modal';
+import { ConfirmDialog, Modal } from '../components/Modal';
 import { useI18n } from '../i18n';
 
 export function Settings() {
@@ -16,6 +17,7 @@ export function Settings() {
   const syncLabel = { local: t('sync.local'), syncing: t('sync.syncing'), synced: t('sync.synced'), offline: t('sync.offline'), error: t('sync.error') }[syncStatus];
   const [form, setForm] = useState<SettingsType>({ ...data.settings });
   const [confirmReset, setConfirmReset] = useState(false);
+  const [changingPassword, setChangingPassword] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => setForm({ ...data.settings }), [data.settings]);
@@ -75,12 +77,61 @@ export function Settings() {
           <aside className="settings-aside">
             <section className="panel data-card"><span className="section-icon"><Database size={20} /></span><h3>{t('settings.backupTitle')}</h3><p>{t('settings.backupText')}</p><button className="button button-secondary full-button" type="button" onClick={() => downloadJson(data, language)}><Download size={17} /> {t('settings.downloadBackup')}</button><button className="button button-ghost full-button" type="button" onClick={() => fileInput.current?.click()}><Upload size={17} /> {t('settings.restoreBackup')}</button><input ref={fileInput} className="sr-only" type="file" accept="application/json,.json" onChange={(event) => importBackup(event.target.files?.[0])} /><div className="data-file-note"><FileJson size={15} /> {t('settings.replaceNote')}</div></section>
             <section className="panel security-card"><LockKeyhole size={22} /><h3>{t('settings.securityTitle')}</h3><p>{t('settings.securityText')}</p></section>
-            {serverSession && <section className="panel server-account-card"><span className="section-icon"><Server size={20} /></span><h3>{t('auth.serverTitle')}</h3><p>{t('auth.serverText')}</p><div className="server-account-info"><span>{t('auth.loggedAs')}</span><strong>{serverSession.email}</strong><small>{syncLabel}</small></div><button className="button button-secondary full-button" type="button" onClick={() => void serverSession.logout()}>{t('auth.logoutButton')}</button></section>}
+            {serverSession && <section className="panel server-account-card"><span className="section-icon"><Server size={20} /></span><h3>{t('auth.serverTitle')}</h3><p>{t('auth.serverText')}</p><div className="server-account-info"><span>{t('auth.loggedAs')}</span><strong>{serverSession.email}</strong><small>{syncLabel}</small></div><div className="server-account-actions"><button className="button button-primary full-button" type="button" onClick={() => setChangingPassword(true)}><LockKeyhole size={16} /> {t('auth.changePassword')}</button><button className="button button-secondary full-button" type="button" onClick={() => void serverSession.logout()}>{t('auth.logoutButton')}</button></div></section>}
             <section className="panel danger-zone"><h3>{t('settings.dangerTitle')}</h3><p>{t('settings.dangerText')}</p><button className="button button-danger-ghost full-button" type="button" onClick={() => setConfirmReset(true)}><RotateCcw size={17} /> {t('settings.deleteData')}</button></section>
           </aside>
         </div>
       </form>
       {confirmReset && <ConfirmDialog title={t('settings.resetTitle')} message={t('settings.resetMessage')} confirmLabel={t('settings.resetConfirm')} danger onClose={() => setConfirmReset(false)} onConfirm={resetData} />}
+      {changingPassword && serverSession && <ChangePasswordModal email={serverSession.email} onChange={serverSession.changePassword} onSaved={() => notify(t('auth.passwordChanged'))} onClose={() => setChangingPassword(false)} />}
     </div>
+  );
+}
+
+
+function ChangePasswordModal({ email, onChange, onSaved, onClose }: {
+  email: string;
+  onChange: (currentPassword: string, newPassword: string) => Promise<void>;
+  onSaved: () => void;
+  onClose: () => void;
+}) {
+  const { t } = useI18n();
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setError('');
+    if (!current) { setError(t('auth.errorCurrentPassword')); return; }
+    if (next.length < 10) { setError(t('auth.errorShort')); return; }
+    if (next !== confirm) { setError(t('auth.errorMismatch')); return; }
+    setBusy(true);
+    try {
+      await onChange(current, next);
+      onSaved();
+      onClose();
+    } catch (submitError) {
+      if (submitError instanceof ApiError && submitError.code === 'invalid-password') setError(t('auth.errorCurrentPassword'));
+      else if (submitError instanceof ApiError && submitError.code === 'same-password') setError(t('auth.errorSamePassword'));
+      else setError(t('auth.errorUnknown'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Modal title={t('auth.changePassword')} onClose={onClose}>
+      <form className="password-form" onSubmit={submit}>
+        <p className="password-form-hint">{t('auth.changePasswordHint', { email })}</p>
+        {error && <div className="form-error" role="alert">{error}</div>}
+        <label className="form-field"><span>{t('auth.currentPassword')}</span><input type="password" value={current} onChange={(event) => setCurrent(event.target.value)} autoComplete="current-password" required /></label>
+        <label className="form-field"><span>{t('auth.newPassword')}</span><input type="password" value={next} onChange={(event) => setNext(event.target.value)} autoComplete="new-password" minLength={10} required placeholder={t('auth.passwordHint')} /></label>
+        <label className="form-field"><span>{t('auth.passwordConfirm')}</span><input type="password" value={confirm} onChange={(event) => setConfirm(event.target.value)} autoComplete="new-password" minLength={10} required /></label>
+        <div className="modal-actions"><button className="button button-secondary" type="button" onClick={onClose}>{t('common.cancel')}</button><button className="button button-primary" type="submit" disabled={busy}>{busy ? <span className="spin"><LockKeyhole size={16} /></span> : <LockKeyhole size={16} />} {t('auth.savePassword')}</button></div>
+      </form>
+    </Modal>
   );
 }

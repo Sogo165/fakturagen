@@ -4,11 +4,11 @@ import { useApp } from '../context/AppContext';
 import { useServerSession } from '../context/ServerSessionContext';
 import { useI18n } from '../i18n';
 import { formatDate, formatMoney } from '../lib/invoice';
-import { documentsToCsv, availableYears, summarizeDocuments } from '../lib/taxSummary';
+import { availableTaxYears, entriesToCsv, summarizeTax } from '../lib/taxSummary';
 import { documentFileUrl, listDocuments, type DocumentRecord } from '../lib/documentsApi';
 
 export function Taxes() {
-  const { notify } = useApp();
+  const { data, notify } = useApp();
   const serverSession = useServerSession();
   const { t, locale } = useI18n();
   const [documents, setDocuments] = useState<DocumentRecord[]>([]);
@@ -26,20 +26,21 @@ export function Taxes() {
     return () => { active = false; };
   }, [serverSession]);
 
-  const years = useMemo(() => availableYears(documents), [documents]);
-  const summary = useMemo(() => summarizeDocuments(documents, year), [documents, year]);
+  const years = useMemo(() => availableTaxYears(documents, data.invoices), [documents, data.invoices]);
+  const summary = useMemo(() => summarizeTax(documents, data.invoices, year), [documents, data.invoices, year]);
   const activeCurrency = summary.currencies.includes(currency) ? currency : summary.currencies[0] ?? 'CZK';
   const totals = summary.totals[activeCurrency];
   const months = summary.months[activeCurrency] ?? [];
   const maxMonth = Math.max(1, ...months.map((month) => Math.max(month.income, month.expense)));
 
   const exportCsv = () => {
-    const csv = documentsToCsv(summary.documents, {
+    const csv = entriesToCsv(summary.entries, {
       header: [
-        t('docs.issueDate'), t('docs.invoiceNumber'), t('docs.type'), t('taxes.counterparty'),
+        t('docs.issueDate'), t('docs.invoiceNumber'), t('taxes.source'), t('docs.type'), t('taxes.counterparty'),
         t('docs.name'), t('docs.subtotal'), t('docs.vat'), t('docs.total'), t('docs.currency'), t('docs.originalFile'),
       ],
       types: [t('docs.typeIncome'), t('docs.typeExpense'), t('docs.typeOther')],
+      sources: [t('taxes.sourceInvoice'), t('taxes.sourceDocument')],
     });
     const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -66,11 +67,11 @@ export function Taxes() {
         <div><p className="eyebrow">{t('taxes.eyebrow')}</p><h2>{t('taxes.title')}</h2><p>{t('taxes.subtitle')}</p></div>
         <div className="heading-actions">
           <label className="tax-year"><span>{t('taxes.year')}</span><select value={year} onChange={(event) => setYear(Number(event.target.value))}>{years.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
-          <button className="button button-secondary" type="button" onClick={exportCsv} disabled={summary.documents.length === 0}><Download size={17} /> {t('taxes.export')}</button>
+          <button className="button button-secondary" type="button" onClick={exportCsv} disabled={summary.entries.length === 0}><Download size={17} /> {t('taxes.export')}</button>
         </div>
       </section>
 
-      {loading ? <div className="panel documents-loading"><LoaderCircle className="spin" size={22} /> {t('docs.statusProcessing')}</div> : summary.documents.length === 0 ? (
+      {loading ? <div className="panel documents-loading"><LoaderCircle className="spin" size={22} /> {t('docs.statusProcessing')}</div> : summary.entries.length === 0 ? (
         <section className="panel empty-state"><span className="empty-illustration"><ReceiptText size={33} /></span><h3>{t('taxes.emptyTitle')}</h3><p>{t('taxes.emptyText')}</p></section>
       ) : (
         <>
@@ -81,7 +82,7 @@ export function Taxes() {
           )}
 
           <div className="tax-cards">
-            <article className="panel tax-card income"><span className="tax-card-icon"><TrendingUp size={19} /></span><div><span>{t('docs.typeIncome')}</span><strong>{formatMoney(totals?.income ?? 0, activeCurrency, locale)}</strong><small>{t('taxes.count', { count: totals?.incomeCount ?? 0 })}</small></div></article>
+            <article className="panel tax-card income"><span className="tax-card-icon"><TrendingUp size={19} /></span><div><span>{t('docs.typeIncome')}</span><strong>{formatMoney(totals?.income ?? 0, activeCurrency, locale)}</strong><small>{t('taxes.incomeBreakdown', { invoices: totals?.invoiceCount ?? 0, documents: totals?.documentIncomeCount ?? 0 })}</small>{(totals?.unpaidIncome ?? 0) > 0 && <small className="tax-unpaid">{t('taxes.unpaid', { amount: formatMoney(totals?.unpaidIncome ?? 0, activeCurrency, locale) })}</small>}</div></article>
             <article className="panel tax-card expense"><span className="tax-card-icon"><TrendingDown size={19} /></span><div><span>{t('docs.typeExpense')}</span><strong>{formatMoney(totals?.expense ?? 0, activeCurrency, locale)}</strong><small>{t('taxes.count', { count: totals?.expenseCount ?? 0 })}</small></div></article>
             <article className="panel tax-card profit"><span className="tax-card-icon"><Wallet size={19} /></span><div><span>{t('taxes.profit')}</span><strong>{formatMoney((totals?.income ?? 0) - (totals?.expense ?? 0), activeCurrency, locale)}</strong><small>{t('taxes.profitHint')}</small></div></article>
             <article className="panel tax-card vat"><span className="tax-card-icon"><FileText size={19} /></span><div><span>{t('taxes.vat')}</span><strong>{formatMoney((totals?.vatIncome ?? 0) - (totals?.vatExpense ?? 0), activeCurrency, locale)}</strong><small>{t('taxes.vatHint')}</small></div></article>
@@ -103,20 +104,21 @@ export function Taxes() {
           </section>
 
           <section className="panel tax-table-panel">
-            <div className="panel-heading"><div><p className="eyebrow">{t('taxes.documents')}</p><h3>{t('taxes.documentsCount', { count: summary.documents.length })}</h3></div></div>
+            <div className="panel-heading"><div><p className="eyebrow">{t('taxes.entries')}</p><h3>{t('taxes.entriesCount', { count: summary.entries.length })}</h3></div></div>
             <div className="tax-table-wrap">
               <table className="tax-table">
-                <thead><tr><th>{t('docs.issueDate')}</th><th>{t('docs.invoiceNumber')}</th><th>{t('taxes.counterparty')}</th><th>{t('docs.type')}</th><th className="numeric">{t('docs.vat')}</th><th className="numeric">{t('docs.total')}</th><th /></tr></thead>
+                <thead><tr><th>{t('docs.issueDate')}</th><th>{t('docs.invoiceNumber')}</th><th>{t('taxes.source')}</th><th>{t('taxes.counterparty')}</th><th>{t('docs.type')}</th><th className="numeric">{t('docs.vat')}</th><th className="numeric">{t('docs.total')}</th><th /></tr></thead>
                 <tbody>
-                  {summary.documents.map((document) => (
-                    <tr key={document.id}>
-                      <td>{formatDate(document.date, locale)}</td>
-                      <td>{document.number || '—'}</td>
-                      <td><strong>{document.counterparty || '—'}</strong>{document.subtitle && <small>{document.subtitle}</small>}</td>
-                      <td><span className={`suggestion-source ${document.type}`}>{document.type === 'income' ? t('docs.typeIncome') : document.type === 'expense' ? t('docs.typeExpense') : t('docs.typeOther')}</span></td>
-                      <td className="numeric">{formatMoney(document.vat, document.currency, locale)}</td>
-                      <td className="numeric total">{formatMoney(document.total, document.currency, locale)}</td>
-                      <td><a className="icon-button" href={documentFileUrl(document.id)} target="_blank" rel="noreferrer" title={t('docs.openPdf')} aria-label={t('docs.openPdf')}><ExternalLink size={16} /></a></td>
+                  {summary.entries.map((entry) => (
+                    <tr key={`${entry.source}-${entry.id}`}>
+                      <td>{formatDate(entry.date, locale)}</td>
+                      <td>{entry.number || '—'}</td>
+                      <td><span className={`tax-source ${entry.source}`}>{entry.source === 'invoice' ? t('taxes.sourceInvoice') : t('taxes.sourceDocument')}</span>{entry.source === 'invoice' && <small className={entry.paid ? 'paid' : 'unpaid'}>{entry.paid ? t('taxes.statusPaid') : t('taxes.statusSent')}</small>}</td>
+                      <td><strong>{entry.counterparty || '—'}</strong>{entry.subtitle && <small>{entry.subtitle}</small>}</td>
+                      <td><span className={`suggestion-source ${entry.type}`}>{entry.type === 'income' ? t('docs.typeIncome') : entry.type === 'expense' ? t('docs.typeExpense') : t('docs.typeOther')}</span></td>
+                      <td className="numeric">{formatMoney(entry.vat, entry.currency, locale)}</td>
+                      <td className="numeric total">{formatMoney(entry.total, entry.currency, locale)}</td>
+                      <td>{entry.source === 'invoice' ? <a className="icon-button" href={`#/invoice/${entry.id}`} title={t('common.preview')} aria-label={t('common.preview')}><ExternalLink size={16} /></a> : <a className="icon-button" href={documentFileUrl(entry.id)} target="_blank" rel="noreferrer" title={t('docs.openPdf')} aria-label={t('docs.openPdf')}><ExternalLink size={16} /></a>}</td>
                     </tr>
                   ))}
                 </tbody>

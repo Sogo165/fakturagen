@@ -148,6 +148,26 @@ export async function findUserByEmail(email: string) {
   return result.rows[0] ?? null;
 }
 
+export async function findUserById(id: string) {
+  const result = await pool.query<{ id: string; email: string; password_hash: string }>(
+    'SELECT id, email, password_hash FROM users WHERE id = $1',
+    [id],
+  );
+  return result.rows[0] ?? null;
+}
+
+export async function updateUserPassword(userId: string, passwordHash: string) {
+  await pool.query('UPDATE users SET password_hash = $2 WHERE id = $1', [userId, passwordHash]);
+}
+
+export async function deleteUserSessions(userId: string, keepTokenHash?: string) {
+  if (keepTokenHash) {
+    await pool.query('DELETE FROM sessions WHERE user_id = $1 AND token_hash <> $2', [userId, keepTokenHash]);
+  } else {
+    await pool.query('DELETE FROM sessions WHERE user_id = $1', [userId]);
+  }
+}
+
 export async function createSession(tokenHash: string, userId: string, expiresAt: Date) {
   await pool.query(
     'INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ($1, $2, $3)',

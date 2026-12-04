@@ -57,6 +57,19 @@ chmod +x deploy/backup.sh
 
 Zálohu ukládejte mimo server, nejlépe šifrovanou. SQL záloha obsahuje i nahrané doklady a rozpoznané údaje. Uživatelská JSON záloha v aplikaci zůstává dostupná, ale soubory dokladů nezahrnuje.
 
+### Heslo a obnova přístupu
+
+Přihlášený uživatel může heslo změnit v **Nastavení → FakturaGen Server → Změnit heslo**. Ostatní přihlášená zařízení se při změně odhlásí.
+
+Zapomenuté heslo lze obnovit na serveru. Nové heslo se předává přes standardní vstup, takže se neobjeví v historii shellu:
+
+```bash
+read -s -p "Nové heslo: " PW; echo
+printf "%s" "$PW" | docker compose exec -T app node server/dist/reset-password.js vas@email.cz
+```
+
+Příkaz změní heslo a odhlásí všechna zařízení. Poté se přihlaste novým heslem a případně si jej změňte v aplikaci.
+
 ## Vývoj
 
 ```bash

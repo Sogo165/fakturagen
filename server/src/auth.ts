@@ -6,8 +6,11 @@ import {
   createSession,
   createUser,
   deleteSession,
+  deleteUserSessions,
   findSession,
   findUserByEmail,
+  findUserById,
+  updateUserPassword,
 } from './db.js';
 import { hashPassword, verifyPassword } from './password.js';
 import { env } from './env.js';
@@ -94,6 +97,29 @@ export async function authRoutes(app: import('fastify').FastifyInstance) {
     if (!user || !valid) return reply.code(401).send({ error: 'invalid-credentials' });
     await establishSession(user, request, reply);
     return { user: { id: user.id, email: user.email } };
+  });
+
+  app.post('/api/auth/password', {
+    config: { rateLimit: { max: 5, timeWindow: '5 minutes' } },
+  }, async (request, reply) => {
+    const user = await requireAuth(request, reply);
+    if (!user) return;
+    const parsed = z.object({
+      currentPassword: z.string().min(1).max(200),
+      newPassword: z.string().min(10).max(200),
+    }).safeParse(request.body);
+    if (!parsed.success) return reply.code(400).send({ error: 'invalid-password' });
+    if (parsed.data.currentPassword === parsed.data.newPassword) {
+      return reply.code(400).send({ error: 'same-password' });
+    }
+    const row = await findUserById(user.id);
+    if (!row || !(await verifyPassword(parsed.data.currentPassword, row.password_hash))) {
+      return reply.code(401).send({ error: 'invalid-password' });
+    }
+    await updateUserPassword(user.id, await hashPassword(parsed.data.newPassword));
+    const token = request.cookies[COOKIE_NAME];
+    await deleteUserSessions(user.id, token ? sessionHash(token) : undefined);
+    return { ok: true };
   });
 
   app.post('/api/auth/logout', async (request, reply) => {

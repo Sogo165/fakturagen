@@ -496,6 +496,13 @@ svg { flex-shrink: 0; }
 .tax-table td small { display: block; margin-top: 2px; color: var(--muted); font-size: 9px; }
 .tax-table .numeric { text-align: right; white-space: nowrap; }
 .tax-table .total { color: var(--green); font-weight: 650; }
+.tax-source { display: inline-block; padding: 3px 7px; border-radius: 5px; font-size: 8.5px; font-weight: 650; }
+.tax-source.invoice { color: #355f78; background: #e9f1f6; }
+.tax-source.document { color: #5e6f78; background: #edf1f3; }
+.tax-table td .tax-source + small { margin-top: 4px; }
+.tax-table td small.paid { color: #2e7059; }
+.tax-table td small.unpaid { color: #a06424; }
+.tax-card small.tax-unpaid { color: #a06424; }
 .tax-table .icon-button { width: 30px; height: 30px; }
 .tax-footnote { color: #8b978f; font-size: 9px; line-height: 1.6; }
 @media (max-width: 1100px) { .tax-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -516,6 +523,13 @@ svg { flex-shrink: 0; }
 .server-account-info span { color: #7a8982; font-size: 9px; }
 .server-account-info strong { overflow: hidden; color: #344940; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
 .server-account-info small { margin-top: 2px; color: #5e7b6c; font-size: 9px; }
+.server-account-actions { display: flex; flex-direction: column; gap: 7px; }
+.password-form { display: flex; flex-direction: column; gap: 13px; }
+.password-form-hint { color: var(--muted); font-size: 11px; line-height: 1.6; }
+.auth-help { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 10.5px; }
+.auth-help summary { cursor: pointer; color: var(--green); font-weight: 650; }
+.auth-help p { margin: 9px 0; line-height: 1.6; }
+.auth-help pre { overflow-x: auto; padding: 10px 12px; border-radius: 7px; background: #f4f7f5; color: #40574b; font-size: 9px; line-height: 1.55; white-space: pre-wrap; }
 .save-indicator.sync-syncing > span { background: #d19b43; box-shadow: 0 0 0 3px #fbf1e1; animation: sync-pulse 1s ease-in-out infinite; }
 .save-indicator.sync-offline > span, .save-indicator.sync-error > span { background: #b45a52; box-shadow: 0 0 0 3px #faeceb; }
 @keyframes sync-pulse { 50% { opacity: .35; } }

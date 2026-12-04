@@ -113,6 +113,13 @@ export async function logout() {
   await apiRequest<{ ok: true }>('/api/auth/logout', { method: 'POST' });
 }
 
+export async function changePassword(currentPassword: string, newPassword: string) {
+  await apiRequest<{ ok: true }>('/api/auth/password', {
+    method: 'POST',
+    body: JSON.stringify({ currentPassword, newPassword }),
+  });
+}
+
 export async function getWorkspace() {
   return apiRequest<ServerWorkspace>('/api/workspace');
 }
