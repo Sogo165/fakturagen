@@ -33,6 +33,21 @@ app.addHook('onRequest', async (request, reply) => {
   }
 });
 
+app.addHook('onRequest', async (request, reply) => {
+  if (request.method !== 'GET') return;
+  const path = request.url.split('?')[0] ?? '';
+  if (path !== '/' && path !== '/index.html') return;
+  if (request.cookies.fg_cache_v5) return;
+  reply.header('Clear-Site-Data', '"cache"');
+  reply.setCookie('fg_cache_v5', '1', {
+    path: '/',
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: env.cookieSecure ?? request.protocol === 'https',
+    maxAge: 315360000,
+  });
+});
+
 app.addHook('onSend', async (request, reply, payload) => {
   reply.header('X-Content-Type-Options', 'nosniff');
   reply.header('X-Frame-Options', 'DENY');

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fakturagen-v4';
+const CACHE_NAME = 'fakturagen-v5';
 const APP_SCOPE = self.registration.scope;
 const API_PREFIX = new URL('api/', APP_SCOPE).pathname;
 const APP_SHELL = [

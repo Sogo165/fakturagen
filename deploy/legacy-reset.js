@@ -32,7 +32,10 @@
   if (rawData !== null) {
     try {
       const parsed = JSON.parse(rawData);
-      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) corrupt = true;
+      const compatible = parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+        && Array.isArray(parsed.invoices) && Array.isArray(parsed.clients)
+        && parsed.settings && typeof parsed.settings === 'object';
+      if (!compatible) corrupt = true;
       else data = parsed;
     } catch {
       corrupt = true;
@@ -51,6 +54,7 @@
       document.getElementById('counts').hidden = true;
       document.getElementById('profile').hidden = true;
       document.getElementById('corrupt').hidden = false;
+      document.getElementById('keep').hidden = true;
     } else {
       const invoices = Array.isArray(data?.invoices) ? data.invoices : [];
       const clients = Array.isArray(data?.clients) ? data.clients : [];
