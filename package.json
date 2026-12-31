@@ -11,7 +11,8 @@
     "server:dev": "npm --prefix server run dev",
     "server:build": "npm --prefix server run build",
     "server:test": "npm --prefix server test",
-    "server:start": "npm --prefix server start"
+    "server:start": "npm --prefix server start",
+    "build:local": "tsc -b && VITE_APP_MODE=local vite build && node scripts/copy-legacy-reset.mjs"
   },
   "dependencies": {
     "jspdf": "^4.2.1",

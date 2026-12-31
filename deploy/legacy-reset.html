@@ -31,7 +31,9 @@
       <ul>
         <li id="counts"></li>
         <li id="profile"></li>
+        <li id="drafts" hidden></li>
       </ul>
+      <p id="corrupt" hidden>Data se nepodařilo načíst jako platný JSON. Můžete si stáhnout surový obsah a rozhodnout se, co s ním udělat.</p>
       <p>Než budete pokračovat, můžete si data stáhnout jako JSON zálohu. Serverová data zůstávají na nové doméně.</p>
       <div class="actions">
         <button id="download" type="button">Stáhnout zálohu JSON</button>
@@ -39,7 +41,7 @@
         <button id="delete" class="danger" type="button">Smazat stará data</button>
         <a class="button secondary" href="https://fakturagennew.oharek.cz/">Přejít na serverovou verzi</a>
       </div>
-      <p class="note">Zálohu na nové doméně naimportujte jen tehdy, pokud víte, že databáze serveru nemá novější data. Nahrazení dat v serverovém režimu označí chybějící záznamy za smazané.</p>
+      <p class="note">JSON záloha obsahuje i pole drafts s rozpracovanými fakturami; aplikace je při importu nepoužívá, ale v souboru zůstanou. Při pokračování lokálně drafty zůstanou zachované. Zálohu na nové doméně naimportujte jen tehdy, pokud víte, že databáze serveru nemá novější data. Nahrazení dat v serverovém režimu označí chybějící záznamy za smazané.</p>
     </div>
     <p id="empty" hidden>Žádná stará lokální data nebyla nalezena. Přesměrovávám na aplikaci…</p>
   </main>

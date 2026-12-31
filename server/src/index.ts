@@ -67,7 +67,11 @@ if (!existsSync(env.webRoot)) {
 }
 
 app.setNotFoundHandler((request, reply) => {
-  if (request.url.startsWith('/api/')) {
+  const path = request.url.split('?')[0] ?? '';
+  if (path.startsWith('/api/') || path === '/api') {
+    return reply.code(404).send({ error: 'not-found' });
+  }
+  if (path === '/legacy-reset' || path === '/legacy-reset.html' || path === '/legacy-reset.js') {
     return reply.code(404).send({ error: 'not-found' });
   }
   return reply.sendFile('index.html');
