@@ -1,11 +1,12 @@
 FROM node:22-alpine AS web-build
+ARG VITE_APP_MODE=server
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY index.html vite.config.ts tsconfig.json tsconfig.app.json tsconfig.node.json ./
 COPY public ./public
 COPY src ./src
-RUN npm run build
+RUN VITE_APP_MODE="$VITE_APP_MODE" npm run build
 
 FROM node:22-alpine AS server-build
 WORKDIR /app/server

@@ -20,6 +20,13 @@ import {
 } from '../lib/serverApi';
 import type { AppData } from '../types';
 
+type AppMode = 'auto' | 'local' | 'server';
+
+function configuredMode(): AppMode {
+  const value = import.meta.env.VITE_APP_MODE;
+  return value === 'local' || value === 'server' ? value : 'auto';
+}
+
 type GateState =
   | { phase: 'checking' }
   | { phase: 'local' }
@@ -33,10 +40,15 @@ export function ServerGate({ children }: { children: ReactNode }) {
 
   const bootstrap = async () => {
     setState({ phase: 'checking' });
+    const mode = configuredMode();
+    if (mode === 'local') {
+      setState({ phase: 'local' });
+      return;
+    }
     try {
       const health = await detectServer();
       if (!health) {
-        setState({ phase: 'local' });
+        setState({ phase: mode === 'server' ? 'error' : 'local' });
         return;
       }
       if (health.error) {
@@ -57,7 +69,11 @@ export function ServerGate({ children }: { children: ReactNode }) {
       const initialData = mergeAppData(loadData(), remoteData);
       setState({ phase: 'ready', user, workspace, initialData });
     } catch (error) {
-      setState({ phase: error instanceof ApiError && error.status === 401 ? 'local' : 'error' });
+      if (error instanceof ApiError && error.status === 401) {
+        setState({ phase: 'auth', initialized: true });
+      } else {
+        setState({ phase: 'error' });
+      }
     }
   };
 

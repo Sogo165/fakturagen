@@ -20,7 +20,8 @@ const credentialsSchema = z.object({
   password: z.string().min(10).max(200),
 });
 
-const COOKIE_NAME = 'fg_session';
+const LEGACY_COOKIE_NAME = 'fg_session';
+const SECURE_COOKIE_NAME = '__Host-fg_session';
 
 export interface AuthUser {
   id: string;
@@ -31,13 +32,20 @@ function sessionHash(token: string) {
   return createHash('sha256').update(token).digest('hex');
 }
 
+function usesSecureCookie(request: FastifyRequest) {
+  return env.cookieSecure ?? request.protocol === 'https';
+}
+
+function cookieName(request: FastifyRequest) {
+  return usesSecureCookie(request) ? SECURE_COOKIE_NAME : LEGACY_COOKIE_NAME;
+}
+
 function sessionCookie(request: FastifyRequest, maxAgeSeconds: number) {
-  const secure = env.cookieSecure ?? request.protocol === 'https';
   return {
     path: '/',
     httpOnly: true,
     sameSite: 'lax' as const,
-    secure,
+    secure: usesSecureCookie(request),
     maxAge: maxAgeSeconds,
   };
 }
@@ -47,11 +55,11 @@ export async function establishSession(user: AuthUser, request: FastifyRequest, 
   const maxAgeSeconds = Math.max(1, env.sessionDays) * 24 * 60 * 60;
   const expiresAt = new Date(Date.now() + maxAgeSeconds * 1000);
   await createSession(sessionHash(token), user.id, expiresAt);
-  reply.setCookie(COOKIE_NAME, token, sessionCookie(request, maxAgeSeconds));
+  reply.setCookie(cookieName(request), token, sessionCookie(request, maxAgeSeconds));
 }
 
 export async function getAuthUser(request: FastifyRequest): Promise<AuthUser | null> {
-  const token = request.cookies[COOKIE_NAME];
+  const token = request.cookies[cookieName(request)];
   if (!token) return null;
   return findSession(sessionHash(token));
 }
@@ -117,15 +125,16 @@ export async function authRoutes(app: import('fastify').FastifyInstance) {
       return reply.code(401).send({ error: 'invalid-password' });
     }
     await updateUserPassword(user.id, await hashPassword(parsed.data.newPassword));
-    const token = request.cookies[COOKIE_NAME];
+    const token = request.cookies[cookieName(request)];
     await deleteUserSessions(user.id, token ? sessionHash(token) : undefined);
     return { ok: true };
   });
 
   app.post('/api/auth/logout', async (request, reply) => {
-    const token = request.cookies[COOKIE_NAME];
+    const token = request.cookies[cookieName(request)];
     if (token) await deleteSession(sessionHash(token));
-    reply.clearCookie(COOKIE_NAME, { path: '/' });
+    reply.clearCookie(cookieName(request), { path: '/' });
+    reply.clearCookie(LEGACY_COOKIE_NAME, { path: '/' });
     return { ok: true };
   });
 

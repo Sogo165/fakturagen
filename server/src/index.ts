@@ -20,6 +20,19 @@ await app.register(cookie);
 await app.register(rateLimit, { global: false });
 await app.register(multipart, { limits: { files: 1, fileSize: 10 * 1024 * 1024 } });
 
+const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
+app.addHook('onRequest', async (request, reply) => {
+  if (!UNSAFE_METHODS.has(request.method)) return;
+  const origin = request.headers.origin;
+  if (!origin) return;
+  const rawHost = request.headers['x-forwarded-host'] ?? request.headers.host ?? '';
+  const host = (Array.isArray(rawHost) ? rawHost[0] ?? '' : rawHost).split(',')[0]?.trim();
+  if (!host || origin.toLowerCase() !== `${request.protocol}://${host}`.toLowerCase()) {
+    return reply.code(403).send({ error: 'invalid-origin' });
+  }
+});
+
 app.addHook('onSend', async (request, reply, payload) => {
   reply.header('X-Content-Type-Options', 'nosniff');
   reply.header('X-Frame-Options', 'DENY');

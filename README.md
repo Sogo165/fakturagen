@@ -26,7 +26,7 @@ docker compose up -d --build
 
 Aplikace pak běží na `http://server:3000`. Při prvním otevření vytvořte jediný účet pro tento server. Pro produkční provoz použijte HTTPS reverse proxy — příklad je v `deploy/Caddyfile.example`.
 
-Lokální data z prohlížeče se po prvním přihlášení automaticky sloučí s daty na serveru. Následně se změny ukládají automaticky, obnovují při návratu do aplikace a každých 30 sekund, pokud je aplikace otevřená.
+Lokální data z prohlížeče se po prvním přihlášení automaticky sloučí s daty na serveru (pouze na stejném originu). Následně se změny ukládají automaticky, obnovují při návratu do aplikace a každých 30 sekund, pokud je aplikace otevřená.
 
 ### Archiv dokladů a rozpoznávání
 
@@ -99,6 +99,8 @@ Na vlastní infrastruktuře běží obě varianty:
 - **https://fakturagen.oharek.cz/** - statický build bez serveru a databáze (lokální režim, data jen v prohlížeči).
 - **https://fakturagennew.oharek.cz/** - serverová verze s přihlášením, PostgreSQL, synchronizací, archivem dokladů a daňovým přehledem.
 
-Statická verze se nasazuje jako obsah `dist/` na statický webhosting. Serverová verze běží v Dockeru (aplikace + PostgreSQL) za HTTPS reverse proxy. GitHub Actions spouští testy a build; na GitHub Pages se nenasadí.
+Statická verze se nasazuje jako obsah `dist/` na statický webhosting a staví se příkazem `VITE_APP_MODE=local npm run build` (nikdy nezkouší API a vždy běží lokálně). Serverová verze běží v Dockeru (aplikace + PostgreSQL) za HTTPS reverse proxy; Docker build ve výchozím stavu použije `VITE_APP_MODE=server`, takže při výpadku API zobrazí chybu nebo přihlášení a nikdy nespadne do lokálního režimu. GitHub Actions spouští testy a build; na GitHub Pages se nenasadí.
+
+Data ze staré domény `fakturagen.oharek.cz` se na novou doménu automaticky nepřenesou. Zdroj pravdy je databáze serveru; starý origin lze jednorázově vyčistit přes `https://fakturagen.oharek.cz/legacy-reset`. Obnovu ze zálohy nepoužívejte jako migraci mezi doménami, protože nahrazení dat označí chybějící záznamy za smazané.
 
 Fakturu lze v náhledu stáhnout jako vektorové PDF. Před prvním použitím vyplňte profil živnostníka v **Nastavení**.
