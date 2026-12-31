@@ -2,7 +2,9 @@
 
 Responzivní fakturační aplikace pro živnostníky. Funguje jako lokální PWA i jako samostatně hostovaný server s účtem, automatickou synchronizací a PostgreSQL.
 
-**Produkce (vlastní server):** [https://fakturagen.oharek.cz/](https://fakturagen.oharek.cz/)
+**Statická verze bez databáze:** [https://fakturagen.oharek.cz/](https://fakturagen.oharek.cz/)
+
+**Serverová verze s přihlášením a synchronizací:** [https://fakturagennew.oharek.cz/](https://fakturagennew.oharek.cz/)
 
 ## Dva režimy
 
@@ -92,6 +94,11 @@ npm run server:build
 
 ## Nasazení
 
-Produkce běží na vlastním serveru v Dockeru (aplikace + PostgreSQL) za HTTPS reverse proxy. GitHub Actions už jen spouští testy a build; na GitHub Pages se nenasadzuje. Lokální režim zůstává součástí aplikace a funguje i při otevření statického buildu bez serveru.
+Na vlastní infrastruktuře běží obě varianty:
+
+- **https://fakturagen.oharek.cz/** - statický build bez serveru a databáze (lokální režim, data jen v prohlížeči).
+- **https://fakturagennew.oharek.cz/** - serverová verze s přihlášením, PostgreSQL, synchronizací, archivem dokladů a daňovým přehledem.
+
+Statická verze se nasazuje jako obsah `dist/` na statický webhosting. Serverová verze běží v Dockeru (aplikace + PostgreSQL) za HTTPS reverse proxy. GitHub Actions spouští testy a build; na GitHub Pages se nenasadí.
 
 Fakturu lze v náhledu stáhnout jako vektorové PDF. Před prvním použitím vyplňte profil živnostníka v **Nastavení**.
